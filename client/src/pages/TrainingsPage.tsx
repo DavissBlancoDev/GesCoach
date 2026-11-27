@@ -17,6 +17,7 @@ import {
 } from "../lib/trainings";
 import { canSeeStats } from "../lib/players";
 import TrainingForm from "../components/TrainingForm";
+import Modal from "../components/Modal";
 
 function AttendanceHighlights({
   trainings,
@@ -201,13 +202,14 @@ function TrainingsPage() {
 
       {/* El formulario se queda estrecho aunque la página sea ancha */}
       {showForm && (
-        <div className="mb-6 max-w-2xl">
+        <Modal title="Nuevo entreno" onClose={() => setShowForm(false)} className="max-w-2xl">
           <TrainingForm
             teamId={current.team._id}
             defaultLocation={current.team.fieldName}
             onDone={() => setShowForm(false)}
+            showTitle={false}
           />
-        </div>
+        </Modal>
       )}
 
       {isPending && <p>Cargando entrenos...</p>}

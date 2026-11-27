@@ -14,6 +14,8 @@ interface TrainingFormProps {
   // Si se indica, el formulario edita ese entreno; si no, crea uno nuevo
   training?: Training;
   onDone: () => void;
+  // Permite usar el formulario dentro de un Modal sin repetir el título
+  showTitle?: boolean;
 }
 
 const currentYear = new Date().getFullYear();
@@ -22,7 +24,13 @@ const currentYear = new Date().getFullYear();
  * Formulario de entreno. Sin la propiedad "training" crea uno nuevo (con la
  * fecha de hoy y el campo local ya propuestos); con ella, edita ese entreno.
  */
-function TrainingForm({ teamId, defaultLocation, training, onDone }: TrainingFormProps) {
+function TrainingForm({
+  teamId,
+  defaultLocation,
+  training,
+  onDone,
+  showTitle = true,
+}: TrainingFormProps) {
   const isEditing = Boolean(training);
 
   // Los números se guardan como texto mientras se escriben y se convierten al enviar
@@ -69,7 +77,11 @@ function TrainingForm({ teamId, defaultLocation, training, onDone }: TrainingFor
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded border border-gray-200 p-4">
-      <h2 className="text-lg font-semibold">{isEditing ? "Editar entreno" : "Nuevo entreno"}</h2>
+      {showTitle && (
+        <h2 className="text-lg font-semibold">
+          {isEditing ? "Editar entreno" : "Nuevo entreno"}
+        </h2>
+      )}
 
       <DateSelect
         id="trainingDate"
