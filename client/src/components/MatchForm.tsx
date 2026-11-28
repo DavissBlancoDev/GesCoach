@@ -24,6 +24,7 @@ interface MatchFormProps {
   defaultFieldName: string;
   // Si se indica, el formulario edita ese partido; si no, programa uno nuevo
   match?: Match;
+  initialDate?: string;
   onDone: () => void;
   // Permite usar el formulario dentro de un Modal sin repetir el título
   showTitle?: boolean;
@@ -41,6 +42,7 @@ function MatchForm({
   division,
   defaultFieldName,
   match,
+  initialDate,
   onDone,
   showTitle = true,
 }: MatchFormProps) {
@@ -51,7 +53,7 @@ function MatchForm({
   const [competition, setCompetition] = useState<MatchCompetition>(match?.competition ?? "league");
   const [venue, setVenue] = useState<MatchVenue>(match?.venue ?? "home");
   const [opponentName, setOpponentName] = useState(match?.opponent.name ?? "");
-  const [date, setDate] = useState(match ? match.date.slice(0, 10) : "");
+  const [date, setDate] = useState(match ? match.date.slice(0, 10) : initialDate ?? "");
   const [time, setTime] = useState(match?.time ?? "");
   const [city, setCity] = useState(match?.city ?? "");
   const [fieldName, setFieldName] = useState(match ? (match.fieldName ?? "") : defaultFieldName);

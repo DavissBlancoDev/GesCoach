@@ -148,6 +148,13 @@ function WeekCalendar({ trainings, matches, division, notes = [] }: WeekCalendar
                   ))}
                 </ul>
               )}
+              <button
+                type="button"
+                onClick={() => setSelectedDay(key)}
+                className="mt-1 text-xs text-green-700 underline"
+              >
+                + Añadir
+              </button>
             </div>
           );
         })}
@@ -170,19 +177,30 @@ function WeekCalendar({ trainings, matches, division, notes = [] }: WeekCalendar
             <div className="space-y-2">
               <Link
                 to="/entrenos"
+                state={{ openForm: true, date: selectedDay }}
                 onClick={() => setSelectedDay(null)}
-                className="block rounded border p-3 text-center font-medium transition hover:border-green-600 hover:bg-green-50"
+                className="flex items-center justify-center gap-2 rounded border p-3 text-center font-medium transition hover:border-green-600 hover:bg-green-50"
               >
                 🏃‍♂️ Nuevo entrenamiento
               </Link>
 
               <Link
                 to="/partidos"
+                state={{ openForm: true, date: selectedDay }}
                 onClick={() => setSelectedDay(null)}
-                className="block rounded border p-3 text-center font-medium transition hover:border-green-600 hover:bg-green-50"
+                className="flex items-center justify-center gap-2 rounded border p-3 text-center font-medium transition hover:border-green-600 hover:bg-green-50"
               >
                 ⚽ Nuevo partido
               </Link>
+              <Link
+                to="/calendario"
+                state={{ selectedDay, openNoteForm: true }}
+                onClick={() => setSelectedDay(null)}
+                className="flex items-center justify-center gap-2 rounded border p-3 text-center font-medium transition hover:border-green-600 hover:bg-green-50"
+              >
+                📝 Nueva nota
+              </Link>
+
             </div>
 
             <button

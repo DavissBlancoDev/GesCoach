@@ -268,9 +268,11 @@ function MatchesPage() {
   const { data: matches, isPending, isError } = useMatches(current?.team?._id);
   // Desde el dashboard se llega con el formulario de programar ya abierto
   const location = useLocation();
+  const navigationState = location.state as { openForm?: boolean; date?: string } | null;
   const [showForm, setShowForm] = useState(
-    Boolean((location.state as { openForm?: boolean } | null)?.openForm),
+    Boolean(navigationState?.openForm),
   );
+  const [initialDate] = useState(navigationState?.date);
   const [activeTab, setActiveTab] = useState<MatchTab>("all");
 
   // RequireTeam garantiza que hay equipo; esto cubre el instante de carga
@@ -316,6 +318,7 @@ function MatchesPage() {
             teamId={team._id}
             division={current.currentSeason.division}
             defaultFieldName={team.fieldName}
+            initialDate={initialDate}
             onDone={() => setShowForm(false)}
             showTitle={false}
           />

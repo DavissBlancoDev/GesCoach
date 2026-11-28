@@ -13,6 +13,7 @@ interface TrainingFormProps {
   defaultLocation: string;
   // Si se indica, el formulario edita ese entreno; si no, crea uno nuevo
   training?: Training;
+  initialDate?: string;
   onDone: () => void;
   // Permite usar el formulario dentro de un Modal sin repetir el título
   showTitle?: boolean;
@@ -28,13 +29,14 @@ function TrainingForm({
   teamId,
   defaultLocation,
   training,
+  initialDate,
   onDone,
   showTitle = true,
 }: TrainingFormProps) {
   const isEditing = Boolean(training);
 
   // Los números se guardan como texto mientras se escriben y se convierten al enviar
-  const [date, setDate] = useState(training ? training.date.slice(0, 10) : todayIso());
+  const [date, setDate] = useState(training ? training.date.slice(0, 10) : initialDate ?? todayIso());
   const [startTime, setStartTime] = useState(training?.startTime ?? "");
   const [duration, setDuration] = useState(String(training?.durationMinutes ?? ""));
   const [location, setLocation] = useState(training ? (training.location ?? "") : defaultLocation);

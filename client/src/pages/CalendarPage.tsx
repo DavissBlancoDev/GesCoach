@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createCalendarNote, deleteCalendarNote } from "../api/calendarNotes";
 import { useCalendarNotes } from "../hooks/useCalendarNotes";
@@ -33,14 +33,18 @@ function CalendarPage() {
   const matches = useMatches(teamId);
   const notes = useCalendarNotes(teamId);
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigationState = location.state as { selectedDay?: string; openNoteForm?: boolean } | null;
   const now = new Date();
   const today = todayIso();
+  const initialSelectedDay = navigationState?.selectedDay ?? today;
+  const initialDate = new Date(`${initialSelectedDay}T00:00:00`);
   const [view, setView] = useState({
-    year: now.getFullYear(),
-    month: now.getMonth(),
+    year: initialDate.getFullYear(),
+    month: initialDate.getMonth(),
   });
-  const [selectedDay, setSelectedDay] = useState(today);
-  const [showNoteForm, setShowNoteForm] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(initialSelectedDay);
+  const [showNoteForm, setShowNoteForm] = useState(Boolean(navigationState?.openNoteForm));
   const [noteTitle, setNoteTitle] = useState("");
   const [noteTime, setNoteTime] = useState("");
   const [noteDetails, setNoteDetails] = useState("");

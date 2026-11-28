@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { Training } from "../api/trainings";
 import type { SquadPlayer } from "../api/players";
 import { useCurrentTeam } from "../hooks/useCurrentTeam";
@@ -166,7 +166,10 @@ function TrainingsPage() {
   const { current } = useCurrentTeam();
   const { data: trainings, isPending, isError } = useTrainings(current?.team?._id);
   const { data: players } = usePlayers(current?.team?._id);
-  const [showForm, setShowForm] = useState(false);
+  const location = useLocation();
+  const navigationState = location.state as { openForm?: boolean; date?: string } | null;
+  const [showForm, setShowForm] = useState(Boolean(navigationState?.openForm));
+  const [initialDate] = useState(navigationState?.date);
 
   // RequireTeam garantiza que hay equipo; esto cubre el instante de carga
   if (!current || !current.team) return <p className="p-6">Cargando...</p>;
@@ -206,6 +209,7 @@ function TrainingsPage() {
           <TrainingForm
             teamId={current.team._id}
             defaultLocation={current.team.fieldName}
+            initialDate={initialDate}
             onDone={() => setShowForm(false)}
             showTitle={false}
           />
