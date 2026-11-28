@@ -14,7 +14,10 @@ import {
   monthTitle,
 } from "../lib/calendar";
 import { canManageTrainings, todayIso } from "../lib/trainings";
-import { RESULT_STYLES } from "../lib/matches";
+import { canManageMatches, RESULT_STYLES } from "../lib/matches";
+import TrainingForm from "../components/TrainingForm";
+import MatchForm from "../components/MatchForm";
+import Modal from "../components/Modal";
 
 const LEGEND = [
   { label: "Entreno", className: "border-blue-300 bg-blue-100" },
@@ -48,6 +51,9 @@ function CalendarPage() {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteTime, setNoteTime] = useState("");
   const [noteDetails, setNoteDetails] = useState("");
+  const [showAddOptions, setShowAddOptions] = useState(false);
+  const [showTrainingForm, setShowTrainingForm] = useState(false);
+  const [showMatchForm, setShowMatchForm] = useState(false);
 
   const createNoteMutation = useMutation({
     mutationFn: () =>
@@ -61,7 +67,6 @@ function CalendarPage() {
       setNoteTitle("");
       setNoteTime("");
       setNoteDetails("");
-      setShowNoteForm(false);
       await queryClient.invalidateQueries({
         queryKey: ["calendar-notes", teamId],
       });
@@ -74,7 +79,7 @@ function CalendarPage() {
       queryClient.invalidateQueries({ queryKey: ["calendar-notes", teamId] }),
   });
 
-  if (!current || !current.currentSeason)
+  if (!current || !current.team || !current.currentSeason)
     return <p className="p-6">Cargando...</p>;
 
   const events = buildEvents(
@@ -86,6 +91,7 @@ function CalendarPage() {
   const cells = monthCells(view.year, view.month);
   const selectedEvents = events.get(selectedDay) ?? [];
   const canAddNotes = canManageTrainings(current.role);
+  const canAddMatches = canManageMatches(current.role);
   const loading = trainings.isPending || matches.isPending || notes.isPending;
   const failed = trainings.isError || matches.isError || notes.isError;
 
@@ -101,6 +107,12 @@ function CalendarPage() {
   }
   function isSelected(day: string) {
     return selectedDay === day;
+  }
+  function chooseAddOption(option: "training" | "match" | "note") {
+    setShowAddOptions(false);
+    if (option === "training") setShowTrainingForm(true);
+    if (option === "match") setShowMatchForm(true);
+    if (option === "note") setShowNoteForm(true);
   }
 
   return (
@@ -232,16 +244,75 @@ function CalendarPage() {
               </h2>
               <p className="text-sm text-gray-500">Vista previa del día</p>
             </div>
-            {canAddNotes && (
+            {(canAddNotes || canAddMatches) && (
               <button
                 type="button"
-                onClick={() => setShowNoteForm((value) => !value)}
+                onClick={() => setShowAddOptions(true)}
                 className="rounded bg-green-700 px-3 py-2 text-sm text-white"
               >
                 + Añadir
               </button>
             )}
           </div>
+          {showAddOptions && (
+            <Modal title="Añadir al calendario" onClose={() => setShowAddOptions(false)}>
+              <div className="space-y-2">
+                {canAddNotes && (
+                  <button
+                    type="button"
+                    onClick={() => chooseAddOption("training")}
+                    className="flex w-full items-center gap-2 rounded border p-3 text-left transition hover:border-green-600 hover:bg-green-50"
+                  >
+                    <span aria-hidden="true">🏃‍♂️</span>
+                    Nuevo entrenamiento
+                  </button>
+                )}
+                {canAddMatches && (
+                  <button
+                    type="button"
+                    onClick={() => chooseAddOption("match")}
+                    className="flex w-full items-center gap-2 rounded border p-3 text-left transition hover:border-green-600 hover:bg-green-50"
+                  >
+                    <span aria-hidden="true">⚽</span>
+                    Nuevo partido
+                  </button>
+                )}
+                {canAddNotes && (
+                  <button
+                    type="button"
+                    onClick={() => chooseAddOption("note")}
+                    className="flex w-full items-center gap-2 rounded border p-3 text-left transition hover:border-green-600 hover:bg-green-50"
+                  >
+                    <span aria-hidden="true">📝</span>
+                    Nueva nota
+                  </button>
+                )}
+              </div>
+            </Modal>
+          )}
+          {showTrainingForm && canAddNotes && (
+            <Modal title="Nuevo entreno" onClose={() => setShowTrainingForm(false)} className="max-w-2xl">
+              <TrainingForm
+                teamId={teamId as string}
+                defaultLocation={current.team.fieldName}
+                initialDate={selectedDay}
+                onDone={() => setShowTrainingForm(false)}
+                showTitle={false}
+              />
+            </Modal>
+          )}
+          {showMatchForm && canAddMatches && (
+            <Modal title="Programar partido" onClose={() => setShowMatchForm(false)} className="max-w-2xl">
+              <MatchForm
+                teamId={teamId as string}
+                division={current.currentSeason.division}
+                defaultFieldName={current.team.fieldName}
+                initialDate={selectedDay}
+                onDone={() => setShowMatchForm(false)}
+                showTitle={false}
+              />
+            </Modal>
+          )}
           {showNoteForm && canAddNotes && (
             <form
               className="mt-4 space-y-3 rounded border border-amber-200 bg-amber-50 p-3"
