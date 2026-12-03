@@ -29,10 +29,12 @@ export function VenueIcon({ venue }: { venue: Match["venue"] }) {
 export function LastMatchCard({
   match,
   teamName,
+  badgeUrl,
   division,
 }: {
   match: Match;
   teamName: string;
+  badgeUrl?: string;
   division: string;
 }) {
   const style = match.result ? RESULT_STYLES[match.result] : undefined;
@@ -54,14 +56,14 @@ export function LastMatchCard({
       </div>
       <div className="mt-3 flex items-center justify-center gap-3 sm:gap-6">
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-          <DefaultBadge className="h-10 w-10" />
+          {match.venue !== "away" && badgeUrl ? <img src={badgeUrl} alt={`Escudo de ${left.name}`} className="h-10 w-10 object-contain" /> : <DefaultBadge className="h-10 w-10" />}
           <span className="max-w-full truncate font-medium">{left.name}</span>
         </div>
         <span className="text-3xl font-bold tabular-nums sm:text-4xl">
           {left.goals} - {right.goals}
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-          <DefaultBadge className="h-10 w-10" />
+          {match.venue === "away" && badgeUrl ? <img src={badgeUrl} alt={`Escudo de ${right.name}`} className="h-10 w-10 object-contain" /> : <DefaultBadge className="h-10 w-10" />}
           <span className="max-w-full truncate font-medium">{right.name}</span>
         </div>
       </div>

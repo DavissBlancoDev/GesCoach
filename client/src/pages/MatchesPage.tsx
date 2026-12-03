@@ -338,6 +338,7 @@ function MatchesPage() {
               <LastMatchCard
                 match={last}
                 teamName={team.name}
+                badgeUrl={team.badgeUrl}
                 division={division}
               />
             ) : (

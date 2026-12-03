@@ -20,6 +20,7 @@ export interface TeamChanges {
   country?: string;
   fieldName?: string;
   fieldLocation?: string; // la localidad del campo
+  badgeUrl?: string; // data URL de la imagen; vacío para eliminarla
 }
 
 // Lo que se puede cambiar de la temporada actual

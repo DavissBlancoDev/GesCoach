@@ -332,6 +332,7 @@ function MatchSummary({
 interface ScoreboardProps {
   match: Match;
   teamName: string;
+  badgeUrl?: string;
   // true si se puede cambiar el resultado (partido en juego y rol con permiso)
   editable: boolean;
   busy: boolean;
@@ -357,6 +358,7 @@ interface ScoreboardProps {
 function Scoreboard({
   match,
   teamName,
+  badgeUrl,
   editable,
   busy,
   onChange,
@@ -394,7 +396,7 @@ function Scoreboard({
       key={side.key}
       className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center"
     >
-      <DefaultBadge className="h-12 w-12" />
+      {side.key === "us" && badgeUrl ? <img src={badgeUrl} alt={`Escudo de ${side.name}`} className="h-12 w-12 object-contain" /> : <DefaultBadge className="h-12 w-12" />}
       <span className="max-w-full truncate font-medium">{side.name}</span>
       {started && (
         <span className="text-4xl font-bold tabular-nums">
@@ -760,6 +762,7 @@ function MatchDetailPage() {
                 <Scoreboard
                   match={match}
                   teamName={team.name}
+                  badgeUrl={team.badgeUrl}
                   editable={canRecord && match.status === "playing"}
                   busy={scoreMutation.isPending}
                   onChange={changeScore}

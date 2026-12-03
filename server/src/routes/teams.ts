@@ -18,6 +18,7 @@ const createTeamSchema = z.object({
   secondaryColor: hexColor,
   fieldName: z.string().trim().min(1).max(120),
   fieldLocation: z.string().trim().max(200).optional(),
+  badgeUrl: z.string().regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).max(4_000_000).optional(),
   season: z.object({
     startYear: z.number().int().min(2000).max(2100),
     category: z.enum(CATEGORIES),

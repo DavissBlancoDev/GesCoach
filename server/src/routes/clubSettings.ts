@@ -30,6 +30,10 @@ const clubSchema = z
     fieldName: z.string().trim().min(1).max(120).optional(),
     // Es la localidad del campo (el campo ya existía como "ubicación")
     fieldLocation: z.string().trim().max(200).optional(),
+    badgeUrl: z.union([
+      z.literal(""),
+      z.string().regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).max(4_000_000),
+    ]).optional(),
   })
   .refine((d) => Object.keys(d).length > 0, { message: "No hay nada que actualizar" });
 
@@ -65,6 +69,7 @@ router.patch<TeamParams>("/", async (req, res) => {
   // Asignar undefined borra el campo en la base de datos
   if (d.country !== undefined) team.country = d.country ? d.country.toUpperCase() : undefined;
   if (d.fieldLocation !== undefined) team.fieldLocation = d.fieldLocation || undefined;
+  if (d.badgeUrl !== undefined) team.badgeUrl = d.badgeUrl || undefined;
   await team.save();
 
   return res.json(team);

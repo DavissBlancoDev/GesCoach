@@ -63,7 +63,7 @@ El equipo como entidad continua entre temporadas.
 | `fieldName` | texto | Nombre del campo local |
 | `fieldLocation` | texto | Opcional. Es la localidad del campo (en los ajustes se muestra como "Localidad") |
 | `country` | texto | Opcional. País del equipo, como código de 2 letras (`ES`) |
-| `badgeUrl` | texto | Opcional. Dirección de la imagen del escudo, nunca el archivo. Se rellenará cuando exista la subida de imágenes |
+| `badgeUrl` | texto | Opcional. Data URL de una imagen PNG, JPEG o WebP del escudo (máximo 2 MB) |
 | `createdBy` | referencia a User | Quien creó el equipo |
 
 El campo local es texto simple. Cuando se importen los calendarios de la federación pasará a ser una entidad propia (ver *Previsto*).

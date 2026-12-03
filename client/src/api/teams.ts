@@ -55,6 +55,7 @@ export interface CreateTeamData {
   secondaryColor: string;
   fieldName: string;
   fieldLocation?: string;
+  badgeUrl?: string;
   season: {
     startYear: number;
     category: Category;

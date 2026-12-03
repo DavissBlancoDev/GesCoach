@@ -23,6 +23,7 @@ type ModalName =
   | "matchDuration"
   | "division"
   | "colors"
+  | "badge"
   | "country"
   | "fieldLocation"
   | "fieldName";
@@ -140,6 +141,15 @@ function ClubSettingsPage() {
       initial: { primaryColor: team.primaryColor, secondaryColor: team.secondaryColor },
       onSave: (v) => saveTeam({ primaryColor: v.primaryColor, secondaryColor: v.secondaryColor }),
     },
+    badge: {
+      title: "Escudo del equipo",
+      description: "Sube una imagen para identificar visualmente a tu equipo.",
+      fields: [
+        { kind: "file", name: "badgeUrl", label: "Imagen del escudo", accept: "image/png,image/jpeg,image/webp" },
+      ],
+      initial: { badgeUrl: team.badgeUrl ?? "" },
+      onSave: (v) => saveTeam({ badgeUrl: v.badgeUrl }),
+    },
     country: {
       title: "País",
       fields: [
@@ -238,6 +248,11 @@ function ClubSettingsPage() {
             </span>
           }
           onClick={open("colors")}
+        />
+        <SettingsRow
+          label="Escudo del equipo"
+          value={team.badgeUrl ? "Imagen subida" : "Sin escudo"}
+          onClick={open("badge")}
         />
       </SettingsGroup>
 

@@ -126,7 +126,7 @@ function DashboardPage() {
         <section>
           <h2 className="mb-2 text-lg font-semibold">Último partido</h2>
           {last ? (
-            <LastMatchCard match={last} teamName={team.name} division={season.division} />
+            <LastMatchCard match={last} teamName={team.name} badgeUrl={team.badgeUrl} division={season.division} />
           ) : (
             <p className="rounded border border-dashed border-gray-300 p-4 text-sm text-gray-600">
               Aún no has jugado ningún partido esta temporada.

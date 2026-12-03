@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createTeam, type Category, type Modality } from "../api/teams";
@@ -17,6 +17,18 @@ import FormSelect from "../components/FormSelect";
 const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
+const MAX_BADGE_SIZE = 2 * 1024 * 1024;
+const BADGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+function readBadge(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("No se ha podido leer la imagen"));
+    reader.readAsDataURL(file);
+  });
+}
+
 /**
  * Asistente de creación de equipo en dos pasos:
  *  1. Datos del equipo (nombre, colores, campo local).
@@ -32,6 +44,8 @@ function CreateTeamPage() {
   const [secondaryColor, setSecondaryColor] = useState("#ffffff");
   const [fieldName, setFieldName] = useState("");
   const [fieldLocation, setFieldLocation] = useState("");
+  const [badgeUrl, setBadgeUrl] = useState("");
+  const [badgeError, setBadgeError] = useState<string | null>(null);
 
   // Paso 2: temporada. Los números se guardan como texto mientras se
   // escriben y se convierten al enviar.
@@ -71,6 +85,21 @@ function CreateTeamPage() {
     setModality(suggestedModality(nueva));
   }
 
+  async function handleBadgeChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!BADGE_TYPES.includes(file.type)) {
+      setBadgeError("El escudo debe ser PNG, JPEG o WebP.");
+      return;
+    }
+    if (file.size > MAX_BADGE_SIZE) {
+      setBadgeError("La imagen no puede superar los 2 MB.");
+      return;
+    }
+    setBadgeError(null);
+    setBadgeUrl(await readBadge(file));
+  }
+
   /** Paso 2: envía todo al servidor. */
   function handleStep2(e: FormEvent) {
     e.preventDefault();
@@ -83,6 +112,7 @@ function CreateTeamPage() {
       fieldName,
       // Si el campo opcional está vacío, no se envía
       fieldLocation: fieldLocation.trim() || undefined,
+      badgeUrl: badgeUrl || undefined,
       season: {
         startYear: Number(startYear),
         category,
@@ -121,6 +151,15 @@ function CreateTeamPage() {
             <div className="mt-7 flex gap-2" aria-label={`Paso ${step} de 2`}>
               <span className={`h-1.5 flex-1 rounded-full ${step >= 1 ? "bg-[#d7f264]" : "bg-white/20"}`} />
               <span className={`h-1.5 flex-1 rounded-full ${step >= 2 ? "bg-[#d7f264]" : "bg-white/20"}`} />
+            </div>
+            <div className="mt-5 border-t border-slate-200 pt-5">
+              <label htmlFor="badge" className="block text-sm font-semibold text-slate-700">Escudo del equipo (opcional)</label>
+              <div className="mt-3 flex items-center gap-4">
+                {badgeUrl ? <img src={badgeUrl} alt="Vista previa del escudo" className="h-16 w-16 rounded-xl border border-slate-200 object-contain bg-white p-1" /> : <span className="flex h-16 w-16 items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-400">Sin escudo</span>}
+                <input id="badge" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBadgeChange} className="min-w-0 flex-1 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-green-700 file:px-3 file:py-2 file:font-semibold file:text-white" />
+              </div>
+              <p className="mt-2 text-xs text-slate-500">PNG, JPEG o WebP · máximo 2 MB. Se recomiendan escudos sin fondo para una mejor visualización en la web.</p>
+              {badgeError && <p className="mt-1 text-xs text-red-600">{badgeError}</p>}
             </div>
           </div>
 
