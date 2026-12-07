@@ -71,42 +71,54 @@ export function LastMatchCard({
   );
 }
 
-/** Próximo partido (o el que se está jugando): fecha, hora, sede y convocatoria. */
+/** Próximo partido (o el que se está jugando), con el mismo formato visual que el último. */
 export function NextMatchCard({
   match,
   teamName,
+  badgeUrl,
   division,
 }: {
   match: Match;
   teamName: string;
+  badgeUrl?: string;
   division: string;
 }) {
   const playing = match.status === "playing";
   const overdue = match.status === "pending" && match.date.slice(0, 10) < todayIso();
   const { left, right } = sidesOf(match, teamName);
-  const place = [match.fieldName, match.city].filter(Boolean).join(", ");
 
   return (
     <Link
       to={`/partidos/${match.id}`}
       className="block rounded border border-gray-200 p-4 hover:bg-gray-50"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-gray-600">{competitionLabel(match.competition, division)}</span>
-        <span className={`rounded px-2 py-0.5 text-xs ${MATCH_STATUS_COLORS[match.status]}`}>
-          {playing ? "En juego" : MATCH_STATUS_LABELS[match.status]}
+      <div className="flex items-start justify-between gap-3 text-sm text-gray-700">
+        <div className="min-w-0 flex-1">
+          <p className="break-words">
+            {competitionLabel(match.competition, division)} {"\u00b7"} {formatMatchDate(match.date)} {"\u00b7"} {matchTimeLabel(match)} {"\u00b7"} {match.fieldName || "Campo por confirmar"}
+          </p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1">
+          <VenueIcon venue={match.venue} />
+          <strong className={`rounded px-2 py-0.5 text-xs font-medium ${MATCH_STATUS_COLORS[match.status]}`}>
+            {playing ? "En juego" : MATCH_STATUS_LABELS[match.status]}
+          </strong>
         </span>
       </div>
-      <p className="mt-2 text-lg font-semibold">
-        {left.name} {playing ? `${left.goals} - ${right.goals}` : "vs"} {right.name}
-      </p>
-      <p className="mt-1 text-sm text-gray-700">
-        {formatMatchDate(match.date)} · {matchTimeLabel(match)}
-      </p>
-      <p className="text-sm text-gray-600">
-        <VenueIcon venue={match.venue} /> {VENUE_LABELS[match.venue]}
-        {place && ` · ${place}`}
-      </p>
+      <div className="mt-3 flex items-center justify-center gap-3 sm:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+          {match.venue !== "away" && badgeUrl ? <img src={badgeUrl} alt={`Escudo de ${left.name}`} className="h-10 w-10 object-contain" /> : <DefaultBadge className="h-10 w-10" />}
+          <span className="max-w-full truncate font-medium">{left.name}</span>
+        </div>
+        <span className="text-3xl font-bold tabular-nums sm:text-4xl">
+          {playing ? `${left.goals} - ${right.goals}` : "vs"}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+          {match.venue === "away" && badgeUrl ? <img src={badgeUrl} alt={`Escudo de ${right.name}`} className="h-10 w-10 object-contain" /> : <DefaultBadge className="h-10 w-10" />}
+          <span className="max-w-full truncate font-medium">{right.name}</span>
+        </div>
+      </div>
+
       {overdue && (
         <p className="mt-2 text-sm text-amber-700">
           La fecha ya ha pasado: actualiza el estado del partido.

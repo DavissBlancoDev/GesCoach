@@ -354,6 +354,7 @@ function MatchesPage() {
               <NextMatchCard
                 match={next}
                 teamName={team.name}
+                badgeUrl={team.badgeUrl}
                 division={division}
               />
             ) : (

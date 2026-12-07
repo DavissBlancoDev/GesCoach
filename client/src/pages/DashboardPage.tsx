@@ -106,7 +106,7 @@ function DashboardPage() {
           <section>
           <h2 className="mb-2 text-lg font-semibold">Próximo partido</h2>
           {next ? (
-            <NextMatchCard match={next} teamName={team.name} division={season.division} />
+            <NextMatchCard match={next} teamName={team.name} badgeUrl={team.badgeUrl} division={season.division} />
           ) : (
             <div className="rounded border border-dashed border-gray-300 p-4 text-center">
               <p className="text-gray-600">No hay partidos programados</p>
