@@ -367,7 +367,7 @@ function MatchesPage() {
             )}
           </section>
 
-          <section className="lg:col-start-3 lg:row-start-2 rounded border border-gray-200 bg-white p-4">
+          <section className="self-start lg:col-start-3 lg:row-start-2 rounded border border-gray-200 bg-white p-4">
             {recent.length > 0 ? (
               <>
                 <h2 className="mb-2 text-lg font-semibold">

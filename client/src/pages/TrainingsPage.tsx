@@ -39,6 +39,17 @@ function AttendanceHighlights({
   const recorded = totals.present + totals.justified + totals.unjustified;
   if (recorded === 0) return null;
 
+  const lastTraining = trainings.reduce<Training | undefined>((latest, training) => {
+    const trainingRecorded = training.attendance
+      ? training.attendance.present +
+        training.attendance.justifiedAbsence +
+        training.attendance.unjustifiedAbsence
+      : 0;
+    if (trainingRecorded === 0) return latest;
+    if (!latest || training.date > latest.date) return training;
+    return latest;
+  }, undefined);
+
   const mostPresent = players?.reduce<SquadPlayer | undefined>(
     (leader, player) => {
       const candidateAttendance = player.attendance;
@@ -72,9 +83,23 @@ function AttendanceHighlights({
       accent: "border-blue-200 bg-blue-50",
     },
     {
-      label: "Justificadas",
-      value: totals.justified,
-      detail: "ausencias",
+      label: "Asistencia último entreno",
+      value: lastTraining?.attendance
+        ? `${Math.round(
+            (lastTraining.attendance.present /
+              (lastTraining.attendance.present +
+                lastTraining.attendance.justifiedAbsence +
+                lastTraining.attendance.unjustifiedAbsence)) *
+              100,
+          )}%`
+        : "—",
+      detail: lastTraining?.attendance
+        ? `${lastTraining.attendance.present} de ${
+            lastTraining.attendance.present +
+            lastTraining.attendance.justifiedAbsence +
+            lastTraining.attendance.unjustifiedAbsence
+          } presentes`
+        : "sin datos",
       accent: "border-amber-200 bg-amber-50",
     },
     {
@@ -123,8 +148,78 @@ function AttendanceHighlights({
   );
 }
 
+function TrainingDateBadge({ date }: { date: string }) {
+  const parsedDate = new Date(date);
+  const day = parsedDate.toLocaleDateString("es-ES", { timeZone: "UTC", day: "2-digit" });
+  const month = parsedDate
+    .toLocaleDateString("es-ES", { timeZone: "UTC", month: "short" })
+    .replace(".", "")
+    .toUpperCase();
+
+  return (
+    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-gray-900 text-white">
+      <span className="text-lg font-bold leading-none tabular-nums">{day}</span>
+      <span className="mt-1 text-[10px] font-medium tracking-wide">{month}</span>
+    </div>
+  );
+}
+
+function ReferenceTrainingCard({ training }: { training: Training }) {
+  const time = formatTrainingTime(training);
+  const a = training.attendance;
+  const total = a ? a.present + a.justifiedAbsence + a.unjustifiedAbsence : 0;
+  const weekday = new Date(training.date).toLocaleDateString("es-ES", {
+    timeZone: "UTC",
+    weekday: "long",
+  });
+
+  return (
+    <li>
+      <Link
+        to={`/entrenos/${training.id}`}
+        className="group flex items-center gap-3 rounded-lg border border-gray-200 p-3 transition hover:border-gray-300 hover:bg-gray-50"
+      >
+        <TrainingDateBadge date={training.date} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="truncate font-semibold text-gray-900">
+              Entrenamiento {TRAINING_TYPE_LABELS[training.type].toLowerCase()}
+            </p>
+            <span className={`hidden shrink-0 rounded px-2 py-0.5 text-xs sm:inline-block ${TRAINING_STATUS_COLORS[training.status]}`}>
+              {TRAINING_STATUS_LABELS[training.status]}
+            </span>
+          </div>
+          <p className="text-sm text-gray-600">
+            {weekday.charAt(0).toUpperCase() + weekday.slice(1)}
+            {time && ` · ${time.split(" · ")[0]}`}
+          </p>
+          {training.location && (
+            <p className="mt-1 truncate text-sm text-gray-500">
+              <i aria-hidden="true" className="bi bi-geo-alt-fill mr-1" />
+              {training.location}
+            </p>
+          )}
+          {training.objectives ? (
+            <p className="mt-1 truncate text-sm text-green-700">
+              <i aria-hidden="true" className="bi bi-clipboard mr-1" />
+              {training.objectives}
+            </p>
+          ) : !training.location && a && total > 0 ? (
+            <p className="mt-1 text-xs text-gray-600">{a.present} asistentes</p>
+          ) : !training.location ? (
+            <p className="mt-1 text-sm text-gray-500">Sin sesión asignada</p>
+          ) : null}
+        </div>
+        <span aria-hidden="true" className="text-2xl leading-none text-gray-400 transition group-hover:translate-x-0.5">
+          ›
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 /** Tarjeta de un entreno en la lista: fecha, hora, lugar, objetivos y asistencia. */
-function TrainingCard({ training }: { training: Training }) {
+export function TrainingCard({ training }: { training: Training }) {
   const time = formatTrainingTime(training);
   const a = training.attendance;
   const total = a ? a.present + a.justifiedAbsence + a.unjustifiedAbsence : 0;
@@ -184,28 +279,22 @@ function TrainingsPage() {
 
   return (
     <main className="mx-auto max-w-5xl p-4">
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-6 border-b border-gray-200">
         <div>
-          <h1 className="text-2xl font-bold">Entrenos</h1>
-          {trainings && (
-            <p className="text-sm text-gray-600">
-              {trainings.length} {trainings.length === 1 ? "entreno" : "entrenos"} esta temporada
-            </p>
-          )}
+          <h1 className="text-2xl font-bold">Entrenamientos</h1>
         </div>
-        {canManage && !showForm && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="rounded bg-green-700 px-4 py-2 text-white"
-          >
-            Nuevo entreno
-          </button>
-        )}
+        <nav className="mt-4 flex items-center gap-8" aria-label="Secciones de entrenamientos">
+          <span className="border-b-2 border-green-700 px-1 pb-3 text-sm font-medium text-green-700">
+            Entrenamientos
+          </span>
+          <span className="px-1 pb-3 text-sm text-gray-600">Sesiones</span>
+          <Link to="/tareas" className="px-1 pb-3 text-sm text-gray-600 hover:text-green-700">Tareas</Link>
+        </nav>
       </div>
 
       {/* El formulario se queda estrecho aunque la página sea ancha */}
       {showForm && (
-        <Modal title="Nuevo entreno" onClose={() => setShowForm(false)} className="max-w-2xl">
+        <Modal title="Nuevo entrenamiento" onClose={() => setShowForm(false)} className="max-w-2xl">
           <TrainingForm
             teamId={current.team._id}
             defaultLocation={current.team.fieldName}
@@ -229,23 +318,38 @@ function TrainingsPage() {
         </p>
       )}
 
-      {upcoming.length > 0 && (
+      {(upcoming.length > 0 || canManage) && (
         <section className="mb-6">
-          <h2 className="mb-2 text-lg font-semibold">Próximos</h2>
+          <h2 className="mb-2 text-lg font-semibold">Próximos entrenamientos</h2>
+          {canManage && !showForm && (
+            <div className="-mt-10 mb-3 flex justify-end">
+              <button
+                onClick={() => setShowForm(true)}
+                className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white hover:bg-green-800"
+              >
+                + Nuevo entrenamiento
+              </button>
+            </div>
+          )}
           <ul className="space-y-2">
             {upcoming.map((t) => (
-              <TrainingCard key={t.id} training={t} />
+              <ReferenceTrainingCard key={t.id} training={t} />
             ))}
           </ul>
+          {upcoming.length === 0 && (
+            <p className="rounded border border-dashed border-gray-300 p-4 text-center text-sm text-gray-600">
+              No hay próximos entrenamientos.
+            </p>
+          )}
         </section>
       )}
 
       {past.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Anteriores</h2>
+          <h2 className="mb-2 text-lg font-semibold">Entrenamientos anteriores</h2>
           <ul className="space-y-2">
             {past.map((t) => (
-              <TrainingCard key={t.id} training={t} />
+              <ReferenceTrainingCard key={t.id} training={t} />
             ))}
           </ul>
         </section>

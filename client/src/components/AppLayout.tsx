@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useCurrentTeam } from "../hooks/useCurrentTeam";
 import UserMenu from "./UserMenu";
 import SiteFooter from "./SiteFooter";
@@ -18,6 +18,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
  */
 function AppLayout() {
   const { current } = useCurrentTeam();
+  const location = useLocation();
+  const trainingSectionActive =
+    location.pathname.startsWith("/entrenos") || location.pathname.startsWith("/tareas");
 
   return (
     <>
@@ -53,7 +56,7 @@ function AppLayout() {
             <NavLink to="/plantilla" className={linkClass}>
               Plantilla
             </NavLink>
-            <NavLink to="/entrenos" className={linkClass}>
+            <NavLink to="/entrenos" className={() => linkClass({ isActive: trainingSectionActive })}>
               Entrenos
             </NavLink>
             <NavLink to="/partidos" className={linkClass}>

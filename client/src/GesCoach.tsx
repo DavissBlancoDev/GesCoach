@@ -15,6 +15,7 @@ import CalendarPage from "./pages/CalendarPage";
 import StatsPage from "./pages/StatsPage";
 import ProfilePage from "./pages/ProfilePage";
 import ClubSettingsPage from "./pages/ClubSettingsPage";
+import TasksPage from "./pages/TasksPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RequireTeam from "./components/RequireTeam";
 import AppLayout from "./components/AppLayout";
@@ -41,6 +42,7 @@ function GesCoach() {
             <Route path="/plantilla/:playerId" element={<PlayerDetailPage />} />
             <Route path="/entrenos" element={<TrainingsPage />} />
             <Route path="/entrenos/:trainingId" element={<TrainingDetailPage />} />
+            <Route path="/tareas" element={<TasksPage />} />
             <Route path="/partidos" element={<MatchesPage />} />
             <Route path="/partidos/:matchId" element={<MatchDetailPage />} />
             <Route path="/calendario" element={<CalendarPage />} />
