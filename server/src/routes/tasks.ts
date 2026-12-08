@@ -15,6 +15,8 @@ const taskSchema = z.object({
   objectives: z.string().trim().max(500).optional(),
   players: z.string().trim().max(40).optional(),
   space: z.string().trim().max(80).optional(),
+  durationMinutes: z.number().int().min(1).max(300),
+  seriesDurationMinutes: z.number().int().min(1).max(180).optional(),
   workMinutes: z.number().int().min(1).max(180).optional(),
   series: z.number().int().min(1).max(20).optional(),
   restMinutes: z.number().min(0).max(60).optional(),

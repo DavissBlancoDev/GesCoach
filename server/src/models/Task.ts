@@ -10,6 +10,8 @@ interface ITask {
   objectives?: string;
   players?: string;
   space?: string;
+  durationMinutes?: number;
+  seriesDurationMinutes?: number;
   workMinutes?: number;
   series?: number;
   restMinutes?: number;
@@ -30,6 +32,8 @@ const taskSchema = new Schema<ITask>(
     objectives: { type: String, trim: true, maxlength: 500 },
     players: { type: String, trim: true, maxlength: 40 },
     space: { type: String, trim: true, maxlength: 80 },
+    durationMinutes: { type: Number, min: 1, max: 300 },
+    seriesDurationMinutes: { type: Number, min: 1, max: 180 },
     workMinutes: { type: Number, min: 1, max: 180 },
     series: { type: Number, int: true, min: 1, max: 20 },
     restMinutes: { type: Number, min: 0, max: 60 },

@@ -9,6 +9,8 @@ export interface Task {
   objectives?: string;
   players?: string;
   space?: string;
+  durationMinutes?: number;
+  seriesDurationMinutes?: number;
   workMinutes?: number;
   series?: number;
   restMinutes?: number;

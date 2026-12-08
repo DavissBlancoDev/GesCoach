@@ -9,10 +9,10 @@ export const TRAINING_TYPE_LABELS: Record<TrainingType, string> = {
 };
 
 export const TRAINING_TYPE_COLORS: Record<TrainingType, string> = {
-  tactical: "bg-violet-100 text-violet-800",
+  tactical: "bg-green-100 text-green-800",
   technical: "bg-blue-100 text-blue-800",
-  physical: "bg-orange-100 text-orange-800",
-  mixed: "bg-teal-100 text-teal-800",
+  physical: "bg-yellow-100 text-yellow-800",
+  mixed: "bg-purple-100 text-purple-800",
 };
 
 export const TRAINING_STATUS_LABELS: Record<TrainingStatus, string> = {

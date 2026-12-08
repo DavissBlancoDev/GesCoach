@@ -22,8 +22,9 @@ const EMPTY_FORM: TaskData = {
   objectives: "",
   players: "",
   space: "",
-  workMinutes: 15,
-  series: 3,
+  durationMinutes: 15,
+  seriesDurationMinutes: undefined,
+  series: undefined,
   restMinutes: 1,
   materials: [],
   description: "",
@@ -42,7 +43,12 @@ function readImage(file: File): Promise<string> {
 }
 
 function TaskFormModal({ teamId, task, onClose }: { teamId: string; task?: Task; onClose: () => void }) {
-  const [form, setForm] = useState<TaskData>(() => task ? { ...task } : { ...EMPTY_FORM });
+  const [form, setForm] = useState<TaskData>(() => {
+    if (!task) return { ...EMPTY_FORM };
+    const duration = task.durationMinutes ?? task.workMinutes ?? 15;
+    const series = task.series ?? 3;
+    return { ...task, durationMinutes: duration, seriesDurationMinutes: task.seriesDurationMinutes ?? Math.round(duration / series) };
+  });
   const [imageError, setImageError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
@@ -108,12 +114,13 @@ function TaskFormModal({ teamId, task, onClose }: { teamId: string; task?: Task;
           {([
             ["players", "Número de jugadores"],
             ["space", "Espacio"],
-            ["workMinutes", "Trabajo por serie (min)"],
+            ["durationMinutes", "Duración total (min)"],
             ["series", "Series"],
+            ["seriesDurationMinutes", "Duración por serie (min)"],
           ] as const).map(([key, label]) => (
             <label key={key} className="text-sm text-gray-700">
               {label}
-              <input type={key === "workMinutes" || key === "series" ? "number" : "text"} value={form[key] ?? ""} onChange={(e) => update(key, key === "workMinutes" || key === "series" ? Number(e.target.value) : e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+              <input required={key === "durationMinutes"} type={key === "durationMinutes" || key === "series" || key === "seriesDurationMinutes" ? "number" : "text"} min={key === "durationMinutes" || key === "series" || key === "seriesDurationMinutes" ? 1 : undefined} value={form[key] ?? ""} onChange={(e) => update(key, key === "durationMinutes" || key === "series" || key === "seriesDurationMinutes" ? (e.target.value === "" ? undefined : Number(e.target.value)) : e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
             </label>
           ))}
         </div>
@@ -176,7 +183,7 @@ function TaskPreview({ task, canManage, onClose, onEdit }: { task: Task; canMana
           <span className="rounded-full bg-green-50 px-3 py-1">{TYPE_LABELS[task.type]}</span>
           {task.players && <span><i aria-hidden="true" className="bi bi-people mr-1" />{task.players}</span>}
           {task.space && <span><i aria-hidden="true" className="bi bi-bounding-box mr-1" />{task.space}</span>}
-          {task.workMinutes && <span><i aria-hidden="true" className="bi bi-stopwatch mr-1" />{task.workMinutes} min</span>}
+          {(task.durationMinutes ?? task.workMinutes) && <span><i aria-hidden="true" className="bi bi-stopwatch mr-1" />{task.durationMinutes ?? task.workMinutes} min</span>}
         </div>
         {task.objectives && <Detail label="Objetivos" value={task.objectives} />}
         {task.materials.length > 0 && (
@@ -217,7 +224,7 @@ function TaskCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
         <p className="mt-1 text-sm text-gray-600">{TYPE_LABELS[task.type]}</p>
         <div className="mt-2 flex justify-between text-xs text-gray-600">
           <span><i aria-hidden="true" className="bi bi-people mr-1" />{task.players || "—"}</span>
-          <span><i aria-hidden="true" className="bi bi-stopwatch mr-1" />{task.workMinutes ? `${task.workMinutes} min` : "—"}</span>
+          <span><i aria-hidden="true" className="bi bi-stopwatch mr-1" />{task.durationMinutes ?? task.workMinutes ? `${task.durationMinutes ?? task.workMinutes} min` : "—"}</span>
         </div>
       </div>
     </button>
@@ -248,7 +255,6 @@ export default function TasksPage() {
         </div>
         <nav className="mt-4 flex items-center gap-8" aria-label="Secciones de entrenamientos">
           <Link to="/entrenos" className="px-1 pb-3 text-sm text-gray-600 hover:text-green-700">Entrenamientos</Link>
-          <span className="px-1 pb-3 text-sm text-gray-600">Sesiones</span>
           <span className="border-b-2 border-green-700 px-1 pb-3 text-sm font-medium text-green-700">Tareas</span>
         </nav>
       </div>

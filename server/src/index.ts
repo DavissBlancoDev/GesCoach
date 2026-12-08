@@ -15,6 +15,7 @@ import accountRouter from "./routes/account";
 import clubSettingsRouter from "./routes/clubSettings";
 import calendarNotesRouter from "./routes/calendarNotes";
 import tasksRouter from "./routes/tasks";
+import trainingSessionsRouter from "./routes/trainingSessions";
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -27,6 +28,7 @@ app.use("/api/teams/:teamId/players", playersRouter);
 app.use("/api/teams/:teamId/trainings", trainingsRouter);
 app.use("/api/teams/:teamId/calendar-notes", calendarNotesRouter);
 app.use("/api/teams/:teamId/tasks", tasksRouter);
+app.use("/api/teams/:teamId/training-sessions", trainingSessionsRouter);
 app.use("/api/teams/:teamId/matches", matchesRouter);
 app.use("/api/teams/:teamId/season", seasonSettingsRouter);
 app.use("/api/account", accountRouter);

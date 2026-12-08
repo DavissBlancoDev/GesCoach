@@ -287,7 +287,6 @@ function TrainingsPage() {
           <span className="border-b-2 border-green-700 px-1 pb-3 text-sm font-medium text-green-700">
             Entrenamientos
           </span>
-          <span className="px-1 pb-3 text-sm text-gray-600">Sesiones</span>
           <Link to="/tareas" className="px-1 pb-3 text-sm text-gray-600 hover:text-green-700">Tareas</Link>
         </nav>
       </div>
