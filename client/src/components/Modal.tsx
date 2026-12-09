@@ -40,9 +40,20 @@ function Modal({ title, onClose, children, className }: ModalProps) {
         onClick={(e) => e.stopPropagation()}
         className={`max-h-full w-full overflow-y-auto rounded bg-white p-4 shadow-lg ${className ?? "max-w-sm"}`}
       >
-        <h3 id={titleId} className="mb-3 text-lg font-semibold">
-          {title}
-        </h3>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h3 id={titleId} className="text-lg font-semibold">
+            {title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar ventana"
+            title="Cerrar"
+            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+          >
+            <i aria-hidden="true" className="bi bi-x-lg" />
+          </button>
+        </div>
         {children}
       </div>
     </div>

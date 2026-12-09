@@ -25,7 +25,9 @@ import {
 import StatusIcon from "../components/StatusIcon";
 import TrainingForm from "../components/TrainingForm";
 import TrainingSessionForm from "../components/TrainingSessionForm";
-import TrainingSessionSummary from "../components/TrainingSessionSummary";
+import TrainingSessionSummary, {
+  TrainingEvaluation,
+} from "../components/TrainingSessionSummary";
 import type { TrainingSession } from "../api/trainingSessions";
 
 interface AttendanceListProps {
@@ -49,8 +51,8 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
   const wasHeld = training.status === "held";
 
   // Marca de cada jugador, por su identificador. null = sin marcar.
-  const [marks, setMarks] = useState<Record<string, AttendanceStatus | null>>(() =>
-    Object.fromEntries(players.map((p) => [p.id, p.attendance]))
+  const [marks, setMarks] = useState<Record<string, AttendanceStatus | null>>(
+    () => Object.fromEntries(players.map((p) => [p.id, p.attendance])),
   );
   const [saved, setSaved] = useState(false);
 
@@ -58,7 +60,8 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
   const allMarked = markedCount === players.length;
   // Hay cambios sin guardar si alguna marca difiere de la que tiene el servidor
   const dirty = players.some((p) => (marks[p.id] ?? null) !== p.attendance);
-  const canSave = canManage && dirty && markedCount > 0 && (wasHeld || allMarked);
+  const canSave =
+    canManage && dirty && markedCount > 0 && (wasHeld || allMarked);
 
   // Recuento en directo, a medida que se marca
   const count = (status: AttendanceStatus) =>
@@ -71,13 +74,18 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
         training.id,
         players
           .filter((p) => marks[p.id])
-          .map((p) => ({ player: p.id, status: marks[p.id] as AttendanceStatus }))
+          .map((p) => ({
+            player: p.id,
+            status: marks[p.id] as AttendanceStatus,
+          })),
       ),
     onSuccess: async () => {
       setSaved(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["trainings", teamId] }),
-        queryClient.invalidateQueries({ queryKey: ["training", teamId, training.id] }),
+        queryClient.invalidateQueries({
+          queryKey: ["training", teamId, training.id],
+        }),
       ]);
     },
   });
@@ -101,7 +109,8 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
       <h2 className="text-lg font-semibold">Asistencia</h2>
       <p className="mb-3 text-sm text-gray-600">
         {count("present")} asisten · {count("justified_absence")} justificadas ·{" "}
-        {count("unjustified_absence")} sin justificar · {players.length - markedCount} sin marcar
+        {count("unjustified_absence")} sin justificar ·{" "}
+        {players.length - markedCount} sin marcar
       </p>
 
       <ul className="grid gap-2 space-y-0 md:grid-cols-2">
@@ -119,7 +128,9 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
 
             {/* Sugerencia, nunca se aplica sola: decide siempre el entrenador */}
             {p.playerStatus === "injured" && !marks[p.id] && (
-              <p className="mt-1 text-xs text-orange-700">Lesionado: ¿ausencia justificada?</p>
+              <p className="mt-1 text-xs text-orange-700">
+                Lesionado: ¿ausencia justificada?
+              </p>
             )}
 
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -149,11 +160,13 @@ function AttendanceList({ teamId, training, canManage }: AttendanceListProps) {
         <div className="mt-4 space-y-2">
           {!wasHeld && !allMarked && (
             <p className="text-sm text-gray-600">
-              Marca a todos los jugadores para poder guardar la lista ({markedCount} de{" "}
-              {players.length}).
+              Marca a todos los jugadores para poder guardar la lista (
+              {markedCount} de {players.length}).
             </p>
           )}
-          {mutation.isError && <p className="text-sm text-red-600">{mutation.error.message}</p>}
+          {mutation.isError && (
+            <p className="text-sm text-red-600">{mutation.error.message}</p>
+          )}
           {saved && <p className="text-sm text-green-700">Lista guardada.</p>}
           <button
             type="button"
@@ -177,7 +190,11 @@ function TrainingDetailPage() {
   const { trainingId } = useParams();
   const { current } = useCurrentTeam();
   const teamId = current?.team?._id;
-  const { data: training, isPending, isError } = useTraining(teamId, trainingId);
+  const {
+    data: training,
+    isPending,
+    isError,
+  } = useTraining(teamId, trainingId);
   const { data: session } = useTrainingSession(teamId, trainingId);
   const { data: tasks = [] } = useTasks(teamId);
   const navigate = useNavigate();
@@ -185,7 +202,9 @@ function TrainingDetailPage() {
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [creatingSession, setCreatingSession] = useState(false);
-  const [editingSession, setEditingSession] = useState<TrainingSession | undefined>();
+  const [editingSession, setEditingSession] = useState<
+    TrainingSession | undefined
+  >();
 
   const statusMutation = useMutation({
     mutationFn: (status: "scheduled" | "cancelled") =>
@@ -193,7 +212,9 @@ function TrainingDetailPage() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["trainings", teamId] }),
-        queryClient.invalidateQueries({ queryKey: ["training", teamId, trainingId] }),
+        queryClient.invalidateQueries({
+          queryKey: ["training", teamId, trainingId],
+        }),
       ]);
     },
   });
@@ -232,7 +253,9 @@ function TrainingDetailPage() {
 
       <header className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{formatTrainingDate(training.date)}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            {formatTrainingDate(training.date)}
+          </h1>
           {(time || training.location) && (
             <p className="mt-1 text-gray-600">
               {[time, training.location].filter(Boolean).join(" · ")}
@@ -243,7 +266,9 @@ function TrainingDetailPage() {
           >
             {TRAINING_STATUS_LABELS[training.status]}
           </span>
-          <span className={`ml-2 inline-block rounded-full px-3 py-0.5 text-xs font-medium ${TRAINING_TYPE_COLORS[training.type]}`}>
+          <span
+            className={`ml-2 inline-block rounded-full px-3 py-0.5 text-xs font-medium ${TRAINING_TYPE_COLORS[training.type]}`}
+          >
             {TRAINING_TYPE_LABELS[training.type]}
           </span>
         </div>
@@ -258,15 +283,7 @@ function TrainingDetailPage() {
               >
                 Crea el planning de hoy
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingSession(session)}
-                className="rounded border border-green-700 px-3 py-2 text-sm text-green-800 hover:bg-green-50"
-              >
-                Editar planning
-              </button>
-            )}
+            ) : null}
             <button
               type="button"
               onClick={() => setEditing(true)}
@@ -277,7 +294,9 @@ function TrainingDetailPage() {
             <button
               type="button"
               disabled={statusMutation.isPending}
-              onClick={() => statusMutation.mutate(cancelled ? "scheduled" : "cancelled")}
+              onClick={() =>
+                statusMutation.mutate(cancelled ? "scheduled" : "cancelled")
+              }
               className="rounded border border-orange-300 px-3 py-2 text-sm text-orange-800 hover:bg-orange-50 disabled:opacity-50"
             >
               {cancelled ? "Volver a programar" : "Suspender"}
@@ -293,19 +312,26 @@ function TrainingDetailPage() {
         )}
       </header>
       {statusMutation.isError && (
-        <p className="mt-2 text-sm text-red-600">{statusMutation.error.message}</p>
+        <p className="mt-2 text-sm text-red-600">
+          {statusMutation.error.message}
+        </p>
       )}
 
       {/* Confirmación antes de eliminar: la acción no se puede deshacer */}
       {confirmingDelete && !editing && (
-        <div role="alertdialog" className="mt-4 rounded border border-red-200 bg-red-50 p-4">
+        <div
+          role="alertdialog"
+          className="mt-4 rounded border border-red-200 bg-red-50 p-4"
+        >
           <p className="font-medium">¿Eliminar este entreno?</p>
           <p className="mt-1 text-sm text-gray-700">
-            Se borrará también la asistencia registrada. No se puede deshacer. Si solo se ha
-            suspendido, usa "Suspender", que conserva el entreno.
+            Se borrará también la asistencia registrada. No se puede deshacer.
+            Si solo se ha suspendido, usa "Suspender", que conserva el entreno.
           </p>
           {deleteMutation.isError && (
-            <p className="mt-2 text-sm text-red-600">{deleteMutation.error.message}</p>
+            <p className="mt-2 text-sm text-red-600">
+              {deleteMutation.error.message}
+            </p>
           )}
           <div className="mt-3 flex gap-2">
             <button
@@ -342,24 +368,70 @@ function TrainingDetailPage() {
             <div className="space-y-6">
               <section className="rounded border border-gray-200 p-4">
                 <h2 className="mb-1 text-lg font-semibold">Objetivos</h2>
-                {training.objectives ? <p className="whitespace-pre-wrap text-sm">{training.objectives}</p> : <p className="text-sm italic text-gray-500">Aún no se han establecido objetivos</p>}
+                {training.objectives ? (
+                  <p className="whitespace-pre-wrap text-sm">
+                    {training.objectives}
+                  </p>
+                ) : (
+                  <p className="text-sm italic text-gray-500">
+                    Aún no se han establecido objetivos
+                  </p>
+                )}
               </section>
-              <TrainingSessionSummary session={session ?? null} plannedDurationMinutes={training.durationMinutes} />
+              <TrainingSessionSummary
+                session={session ?? null}
+                plannedDurationMinutes={training.durationMinutes}
+                libraryTasks={tasks}
+                onEditPlanning={
+                  canManage && session
+                    ? () => setEditingSession(session)
+                    : undefined
+                }
+              />
+              <TrainingEvaluation
+                teamId={current.team!._id}
+                training={training}
+                canManage={canManage}
+              />
             </div>
             {cancelled ? (
               <p className="rounded border border-dashed border-gray-300 p-4 text-sm text-gray-600">
-                Entreno suspendido: no se pasa lista y no cuenta para la asistencia de nadie.
+                Entreno suspendido: no se pasa lista y no cuenta para la
+                asistencia de nadie.
               </p>
             ) : training.players ? (
-              <AttendanceList teamId={current.team!._id} training={training} canManage={canManage} />
+              <AttendanceList
+                teamId={current.team!._id}
+                training={training}
+                canManage={canManage}
+              />
             ) : (
-              <p className="text-sm text-gray-600">Tu rol no puede ver la asistencia.</p>
+              <p className="text-sm text-gray-600">
+                Tu rol no puede ver la asistencia.
+              </p>
             )}
           </div>
         </>
       )}
-      {creatingSession && trainingId && <TrainingSessionForm teamId={current.team!._id} trainingId={trainingId} tasks={tasks} trainingDuration={training.durationMinutes} onClose={() => setCreatingSession(false)} />}
-      {editingSession && trainingId && <TrainingSessionForm teamId={current.team!._id} trainingId={trainingId} tasks={tasks} session={editingSession} trainingDuration={training.durationMinutes} onClose={() => setEditingSession(undefined)} />}
+      {creatingSession && trainingId && (
+        <TrainingSessionForm
+          teamId={current.team!._id}
+          trainingId={trainingId}
+          tasks={tasks}
+          trainingDuration={training.durationMinutes}
+          onClose={() => setCreatingSession(false)}
+        />
+      )}
+      {editingSession && trainingId && (
+        <TrainingSessionForm
+          teamId={current.team!._id}
+          trainingId={trainingId}
+          tasks={tasks}
+          session={editingSession}
+          trainingDuration={training.durationMinutes}
+          onClose={() => setEditingSession(undefined)}
+        />
+      )}
     </main>
   );
 }

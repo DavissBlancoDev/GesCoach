@@ -20,10 +20,11 @@ function AppLayout() {
   const { current } = useCurrentTeam();
   const location = useLocation();
   const trainingSectionActive =
-    location.pathname.startsWith("/entrenos") || location.pathname.startsWith("/tareas");
+    location.pathname.startsWith("/entrenos") ||
+    location.pathname.startsWith("/tareas");
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <header className="border-b border-gray-200 bg-white shadow-sm">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,7 +57,10 @@ function AppLayout() {
             <NavLink to="/plantilla" className={linkClass}>
               Plantilla
             </NavLink>
-            <NavLink to="/entrenos" className={() => linkClass({ isActive: trainingSectionActive })}>
+            <NavLink
+              to="/entrenos"
+              className={() => linkClass({ isActive: trainingSectionActive })}
+            >
               Entrenos
             </NavLink>
             <NavLink to="/partidos" className={linkClass}>
@@ -71,9 +75,11 @@ function AppLayout() {
           </nav>
         </div>
       </header>
-      <Outlet />
+      <div className="flex-1">
+        <Outlet />
+      </div>
       <SiteFooter />
-    </>
+    </div>
   );
 }
 

@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createTraining, updateTraining, type Training, type TrainingData } from "../api/trainings";
+import {
+  createTraining,
+  updateTraining,
+  type Training,
+  type TrainingData,
+} from "../api/trainings";
 import { getFieldErrors } from "../api/client";
 import { todayIso } from "../lib/trainings";
 import DateSelect from "./DateSelect";
@@ -36,10 +41,16 @@ function TrainingForm({
   const isEditing = Boolean(training);
 
   // Los números se guardan como texto mientras se escriben y se convierten al enviar
-  const [date, setDate] = useState(training ? training.date.slice(0, 10) : initialDate ?? todayIso());
+  const [date, setDate] = useState(
+    training ? training.date.slice(0, 10) : (initialDate ?? todayIso()),
+  );
   const [startTime, setStartTime] = useState(training?.startTime ?? "");
-  const [duration, setDuration] = useState(String(training?.durationMinutes ?? ""));
-  const [location, setLocation] = useState(training ? (training.location ?? "") : defaultLocation);
+  const [duration, setDuration] = useState(
+    String(training?.durationMinutes ?? ""),
+  );
+  const [location, setLocation] = useState(
+    training ? (training.location ?? "") : defaultLocation,
+  );
   const [objectives, setObjectives] = useState(training?.objectives ?? "");
   const [type, setType] = useState(training?.type ?? "mixed");
 
@@ -47,12 +58,16 @@ function TrainingForm({
 
   const mutation = useMutation({
     mutationFn: (data: TrainingData) =>
-      training ? updateTraining(teamId, training.id, data) : createTraining(teamId, data),
+      training
+        ? updateTraining(teamId, training.id, data)
+        : createTraining(teamId, data),
     onSuccess: async () => {
       // Recargamos la lista y, si se editó, también el detalle de ese entreno
       await queryClient.invalidateQueries({ queryKey: ["trainings", teamId] });
       if (training) {
-        await queryClient.invalidateQueries({ queryKey: ["training", teamId, training.id] });
+        await queryClient.invalidateQueries({
+          queryKey: ["training", teamId, training.id],
+        });
       }
       onDone();
     },
@@ -78,7 +93,10 @@ function TrainingForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded border border-gray-200 p-4">
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded border border-gray-200 p-4"
+    >
       {showTitle && (
         <h2 className="text-lg font-semibold">
           {isEditing ? "Editar entreno" : "Nuevo entreno"}
@@ -98,7 +116,10 @@ function TrainingForm({
       />
 
       <div>
-        <label htmlFor="trainingType" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="trainingType"
+          className="block text-sm font-medium text-gray-700"
+        >
           Tipo de entreno
         </label>
         <select
@@ -108,10 +129,14 @@ function TrainingForm({
           className="mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2"
         >
           {Object.entries(TRAINING_TYPE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+            <option key={value} value={value}>
+              {label}
+            </option>
           ))}
         </select>
-        {firstError("type") && <p className="mt-1 text-sm text-red-600">{firstError("type")}</p>}
+        {firstError("type") && (
+          <p className="mt-1 text-sm text-red-600">{firstError("type")}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -145,7 +170,10 @@ function TrainingForm({
       />
 
       <div>
-        <label htmlFor="objectives" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="objectives"
+          className="block text-sm font-medium text-gray-700"
+        >
           Objetivos del entreno (opcional)
         </label>
         <textarea
@@ -157,14 +185,22 @@ function TrainingForm({
           className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
         />
         {firstError("objectives") && (
-          <p className="mt-1 text-sm text-red-600">{firstError("objectives")}</p>
+          <p className="mt-1 text-sm text-red-600">
+            {firstError("objectives")}
+          </p>
         )}
       </div>
 
-      {mutation.isError && <p className="text-sm text-red-600">{mutation.error.message}</p>}
+      {mutation.isError && (
+        <p className="text-sm text-red-600">{mutation.error.message}</p>
+      )}
 
       <div className="flex gap-3">
-        <button type="button" onClick={onDone} className="rounded border border-gray-300 px-4 py-2">
+        <button
+          type="button"
+          onClick={onDone}
+          className="rounded border border-gray-300 px-4 py-2"
+        >
           Cancelar
         </button>
         <button
@@ -172,7 +208,11 @@ function TrainingForm({
           disabled={mutation.isPending}
           className="flex-1 rounded bg-green-700 px-4 py-2 text-white disabled:opacity-50"
         >
-          {mutation.isPending ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear entreno"}
+          {mutation.isPending
+            ? "Guardando..."
+            : isEditing
+              ? "Guardar cambios"
+              : "Crear entreno"}
         </button>
       </div>
     </form>

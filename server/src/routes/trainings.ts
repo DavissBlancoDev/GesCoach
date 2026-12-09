@@ -4,7 +4,11 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/requireAuth";
 import { requireTeamMember } from "../middleware/requireTeamMember";
 import { Season } from "../models/Season";
-import { Training, TRAINING_TYPES } from "../models/Training";
+import {
+  Training,
+  TRAINING_TYPES,
+  OBJECTIVE_FULFILLMENTS,
+} from "../models/Training";
 import { Attendance, ATTENDANCE_STATUSES } from "../models/Attendance";
 import { Player } from "../models/Player";
 import { PlayerSeason } from "../models/PlayerSeason";
@@ -43,6 +47,11 @@ const trainingSchema = z.object({
 // Un entreno solo se puede suspender o volver a programar a mano.
 // El estado "celebrado" lo pone el servidor al guardar la lista.
 const statusSchema = z.object({ status: z.enum(["scheduled", "cancelled"]) });
+const evaluationSchema = z.object({
+  objectiveFulfillment: z.enum(OBJECTIVE_FULFILLMENTS),
+  evaluationNotes: z.string().trim().max(2000).optional(),
+  planningChanges: z.string().trim().max(2000).optional(),
+});
 
 // Lista de asistencia: un registro por jugador
 const attendanceSchema = z
@@ -50,17 +59,22 @@ const attendanceSchema = z
     records: z
       .array(
         z.object({
-          player: z.string().refine((v) => mongoose.isValidObjectId(v), "Jugador no válido"),
+          player: z
+            .string()
+            .refine((v) => mongoose.isValidObjectId(v), "Jugador no válido"),
           status: z.enum(ATTENDANCE_STATUSES),
-        })
+        }),
       )
       .min(1)
       .max(100),
   })
-  .refine((b) => new Set(b.records.map((r) => r.player)).size === b.records.length, {
-    message: "Hay jugadores repetidos",
-    path: ["records"],
-  });
+  .refine(
+    (b) => new Set(b.records.map((r) => r.player)).size === b.records.length,
+    {
+      message: "Hay jugadores repetidos",
+      path: ["records"],
+    },
+  );
 
 type TrainingDoc = InstanceType<typeof Training>;
 
@@ -86,6 +100,9 @@ const toTrainingItem = (t: TrainingDoc, attendance?: AttendanceSummary) => ({
   durationMinutes: t.durationMinutes,
   location: t.location,
   objectives: t.objectives,
+  objectiveFulfillment: t.objectiveFulfillment,
+  evaluationNotes: t.evaluationNotes,
+  planningChanges: t.planningChanges,
   status: t.status,
   attendance,
 });
@@ -97,7 +114,12 @@ async function summariesFor(trainingIds: mongoose.Types.ObjectId[]) {
     n: number;
   }>([
     { $match: { training: { $in: trainingIds } } },
-    { $group: { _id: { training: "$training", status: "$status" }, n: { $sum: 1 } } },
+    {
+      $group: {
+        _id: { training: "$training", status: "$status" },
+        n: { $sum: 1 },
+      },
+    },
   ]);
 
   const map = new Map<string, AttendanceSummary>();
@@ -105,7 +127,8 @@ async function summariesFor(trainingIds: mongoose.Types.ObjectId[]) {
     const key = row._id.training.toString();
     const summary = map.get(key) ?? emptySummary();
     if (row._id.status === "present") summary.present = row.n;
-    else if (row._id.status === "justified_absence") summary.justifiedAbsence = row.n;
+    else if (row._id.status === "justified_absence")
+      summary.justifiedAbsence = row.n;
     else summary.unjustifiedAbsence = row.n;
     map.set(key, summary);
   }
@@ -126,18 +149,31 @@ async function findTraining(teamId: string, trainingId: string) {
 router.get<TeamParams>("/", async (req, res) => {
   const role = res.locals.role as Role;
 
-  const season = await Season.findOne({ team: req.params.teamId, isCurrent: true });
+  const season = await Season.findOne({
+    team: req.params.teamId,
+    isCurrent: true,
+  });
   if (!season) {
-    return res.status(404).json({ error: "El equipo no tiene temporada activa" });
+    return res
+      .status(404)
+      .json({ error: "El equipo no tiene temporada activa" });
   }
 
-  const trainings = await Training.find({ season: season._id }).sort({ date: 1, startTime: 1 });
-  const summaries = canSeeStats(role) ? await summariesFor(trainings.map((t) => t._id)) : null;
+  const trainings = await Training.find({ season: season._id }).sort({
+    date: 1,
+    startTime: 1,
+  });
+  const summaries = canSeeStats(role)
+    ? await summariesFor(trainings.map((t) => t._id))
+    : null;
 
   return res.json(
     trainings.map((t) =>
-      toTrainingItem(t, summaries ? (summaries.get(t.id) ?? emptySummary()) : undefined)
-    )
+      toTrainingItem(
+        t,
+        summaries ? (summaries.get(t.id) ?? emptySummary()) : undefined,
+      ),
+    ),
   );
 });
 
@@ -149,7 +185,9 @@ router.get<TeamParams>("/", async (req, res) => {
 router.post<TeamParams>("/", async (req, res) => {
   const role = res.locals.role as Role;
   if (!canManageTrainings(role)) {
-    return res.status(403).json({ error: "No tienes permiso para gestionar entrenos" });
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para gestionar entrenos" });
   }
 
   const parsed = trainingSchema.safeParse(req.body);
@@ -160,9 +198,14 @@ router.post<TeamParams>("/", async (req, res) => {
     });
   }
 
-  const season = await Season.findOne({ team: req.params.teamId, isCurrent: true });
+  const season = await Season.findOne({
+    team: req.params.teamId,
+    isCurrent: true,
+  });
   if (!season) {
-    return res.status(404).json({ error: "El equipo no tiene temporada activa" });
+    return res
+      .status(404)
+      .json({ error: "El equipo no tiene temporada activa" });
   }
 
   const training = await Training.create({
@@ -195,13 +238,17 @@ router.get<TrainingParams>("/:trainingId", async (req, res) => {
   const squad = await PlayerSeason.find({ season: training.season });
   const records = await Attendance.find({ training: training._id });
   const statusByPlayer = new Map<string, string>(
-    records.map((r) => [r.player.toString(), r.status])
+    records.map((r) => [r.player.toString(), r.status]),
   );
 
   const visible = squad.filter(
-    (entry) => entry.status !== "inactive" || statusByPlayer.has(entry.player.toString())
+    (entry) =>
+      entry.status !== "inactive" ||
+      statusByPlayer.has(entry.player.toString()),
   );
-  const players = await Player.find({ _id: { $in: visible.map((e) => e.player) } });
+  const players = await Player.find({
+    _id: { $in: visible.map((e) => e.player) },
+  });
 
   const items = visible
     .flatMap((entry) => {
@@ -237,7 +284,9 @@ router.get<TrainingParams>("/:trainingId", async (req, res) => {
 router.put<TrainingParams>("/:trainingId", async (req, res) => {
   const role = res.locals.role as Role;
   if (!canManageTrainings(role)) {
-    return res.status(403).json({ error: "No tienes permiso para gestionar entrenos" });
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para gestionar entrenos" });
   }
 
   const parsed = trainingSchema.safeParse(req.body);
@@ -273,7 +322,9 @@ router.put<TrainingParams>("/:trainingId", async (req, res) => {
 router.patch<TrainingParams>("/:trainingId/status", async (req, res) => {
   const role = res.locals.role as Role;
   if (!canManageTrainings(role)) {
-    return res.status(403).json({ error: "No tienes permiso para gestionar entrenos" });
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para gestionar entrenos" });
   }
 
   const parsed = statusSchema.safeParse(req.body);
@@ -297,6 +348,36 @@ router.patch<TrainingParams>("/:trainingId/status", async (req, res) => {
   return res.json({ id: training.id, status: training.status });
 });
 
+/** PATCH /api/teams/:teamId/trainings/:trainingId/evaluation */
+router.patch<TrainingParams>("/:trainingId/evaluation", async (req, res) => {
+  const role = res.locals.role as Role;
+  if (!canManageTrainings(role)) {
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para valorar entrenos" });
+  }
+
+  const parsed = evaluationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Datos de valoración no válidos" });
+  }
+
+  const training = await findTraining(req.params.teamId, req.params.trainingId);
+  if (!training) {
+    return res.status(404).json({ error: "Entreno no encontrado" });
+  }
+
+  training.objectiveFulfillment = parsed.data.objectiveFulfillment;
+  training.evaluationNotes = parsed.data.evaluationNotes || undefined;
+  training.planningChanges = parsed.data.planningChanges || undefined;
+  await training.save();
+
+  const summaries = await summariesFor([training._id]);
+  return res.json(
+    toTrainingItem(training, summaries.get(training.id) ?? emptySummary()),
+  );
+});
+
 /**
  * PUT /api/teams/:teamId/trainings/:trainingId/attendance
  * Guarda la asistencia de los jugadores enviados (crea o actualiza su
@@ -311,7 +392,9 @@ router.patch<TrainingParams>("/:trainingId/status", async (req, res) => {
 router.put<TrainingParams>("/:trainingId/attendance", async (req, res) => {
   const role = res.locals.role as Role;
   if (!canManageTrainings(role)) {
-    return res.status(403).json({ error: "No tienes permiso para pasar lista" });
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para pasar lista" });
   }
 
   const parsed = attendanceSchema.safeParse(req.body);
@@ -327,7 +410,9 @@ router.put<TrainingParams>("/:trainingId/attendance", async (req, res) => {
     return res.status(404).json({ error: "Entreno no encontrado" });
   }
   if (training.status === "cancelled") {
-    return res.status(409).json({ error: "No se puede pasar lista en un entreno suspendido" });
+    return res
+      .status(409)
+      .json({ error: "No se puede pasar lista en un entreno suspendido" });
   }
 
   const { records } = parsed.data;
@@ -336,7 +421,9 @@ router.put<TrainingParams>("/:trainingId/attendance", async (req, res) => {
   const squad = await PlayerSeason.find({ season: training.season });
   const squadIds = new Set(squad.map((e) => e.player.toString()));
   if (records.some((r) => !squadIds.has(r.player))) {
-    return res.status(400).json({ error: "Hay jugadores que no son de la plantilla" });
+    return res
+      .status(400)
+      .json({ error: "Hay jugadores que no son de la plantilla" });
   }
 
   // Comprobamos que no falte nadie por marcar
@@ -367,7 +454,7 @@ router.put<TrainingParams>("/:trainingId/attendance", async (req, res) => {
           upsert: true,
         },
       })),
-      { session }
+      { session },
     );
     training.status = "held";
     await training.save({ session });
@@ -388,7 +475,9 @@ router.put<TrainingParams>("/:trainingId/attendance", async (req, res) => {
 router.delete<TrainingParams>("/:trainingId", async (req, res) => {
   const role = res.locals.role as Role;
   if (!canManageTrainings(role)) {
-    return res.status(403).json({ error: "No tienes permiso para gestionar entrenos" });
+    return res
+      .status(403)
+      .json({ error: "No tienes permiso para gestionar entrenos" });
   }
 
   const training = await findTraining(req.params.teamId, req.params.trainingId);
