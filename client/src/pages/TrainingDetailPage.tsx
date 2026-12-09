@@ -275,15 +275,6 @@ function TrainingDetailPage() {
 
         {canManage && !editing && (
           <div className="flex flex-wrap gap-2">
-            {!session ? (
-              <button
-                type="button"
-                onClick={() => setCreatingSession(true)}
-                className="rounded bg-green-700 px-3 py-2 text-sm text-white hover:bg-green-800"
-              >
-                Crea el planning de hoy
-              </button>
-            ) : null}
             <button
               type="button"
               onClick={() => setEditing(true)}
@@ -382,6 +373,11 @@ function TrainingDetailPage() {
                 session={session ?? null}
                 plannedDurationMinutes={training.durationMinutes}
                 libraryTasks={tasks}
+                onCreatePlanning={
+                  canManage && !session
+                    ? () => setCreatingSession(true)
+                    : undefined
+                }
                 onEditPlanning={
                   canManage && session
                     ? () => setEditingSession(session)

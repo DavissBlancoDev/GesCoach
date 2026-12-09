@@ -27,11 +27,13 @@ function TrainingSessionSummary({
   session,
   plannedDurationMinutes,
   libraryTasks = [],
+  onCreatePlanning,
   onEditPlanning,
 }: {
   session: TrainingSession | null;
   plannedDurationMinutes?: number;
   libraryTasks?: Task[];
+  onCreatePlanning?: () => void;
   onEditPlanning?: () => void;
 }) {
   const [planningOpen, setPlanningOpen] = useState(false);
@@ -140,12 +142,21 @@ function TrainingSessionSummary({
                 )}
               </>
             )}
+            {!session && onCreatePlanning && (
+              <button
+                type="button"
+                onClick={onCreatePlanning}
+                className="rounded bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800"
+              >
+                Crear planning
+              </button>
+            )}
             <button
               type="button"
               disabled
               title="Generar PDF"
               aria-label="Generar PDF"
-              className="cursor-not-allowed rounded border border-gray-300 px-2 py-1 text-gray-400 opacity-70"
+              className="cursor-not-allowed rounded border border-red-300 px-2 py-1 text-red-600 opacity-70"
             >
               <i
                 aria-hidden="true"
