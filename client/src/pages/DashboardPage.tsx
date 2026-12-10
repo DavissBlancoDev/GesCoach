@@ -82,7 +82,7 @@ function DashboardPage() {
   });
 
   return (
-    <main className="mx-auto max-w-7xl p-4">
+    <main className="dashboard-main mx-auto max-w-7xl p-4">
       <h1 className="text-2xl font-bold">
         Hola, {user?.name} - {team.name}
       </h1>
@@ -94,15 +94,15 @@ function DashboardPage() {
         <p className="mt-3 text-sm text-red-600">No se han podido cargar todos los datos.</p>
       )}
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-3">
+      <div className="dashboard-grid mt-4 grid gap-4 md:grid-cols-3">
+        <div className="dashboard-full-width md:col-span-3">
           <SquadBlock counts={squadCounts(playerList)} />
         </div>
         <PointsBlock points={leaguePoints(matchList)} record={matchRecord(matchList)} />
 
         {canSeeStats(role) && <LastTrainingBlock comparison={lastTrainingAttendance} />}
 
-        <div className="space-y-4">
+        <div className="dashboard-full-width grid gap-4 md:col-span-3 md:grid-cols-2">
           <section>
           <h2 className="mb-2 text-lg font-semibold">Próximo partido</h2>
           {next ? (
@@ -135,7 +135,7 @@ function DashboardPage() {
           </section>
         </div>
 
-        <div className="md:col-span-3">
+        <div className="dashboard-full-width md:col-span-3">
           <WeekCalendar
             trainings={trainingList}
             matches={matchList}

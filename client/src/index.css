@@ -8,3 +8,14 @@
     cursor: pointer;
   }
 }
+
+/* Layout intermedio del dashboard para tabletas y ventanas estrechas. */
+@media (min-width: 767px) and (max-width: 999px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-full-width {
+    grid-column: 1 / -1;
+  }
+}

@@ -50,15 +50,20 @@ function SortHeader({
       onClick={() => onSort(sort)}
       aria-label={`Ordenar por ${label}`}
       title={title}
-      className="inline-flex items-center gap-1 font-semibold hover:text-green-700"
+      className="inline-flex items-center gap-1 text-[0px] font-semibold hover:text-green-700"
     >
-      {label}
-      <span
-        className={selected ? "text-green-700" : "text-gray-400"}
-        aria-hidden="true"
-      >
+      <span className="text-base">{label}</span>
         {selected ? (direction === "asc" ? "↑" : "↓") : "↕"}
-      </span>
+      <i
+        className={`bi ${
+          selected
+            ? direction === "asc"
+              ? "bi-arrow-up text-base text-green-700"
+              : "bi-arrow-down text-base text-green-700"
+            : "bi-arrow-down-up text-base text-gray-400"
+        }`}
+        aria-hidden="true"
+      />
     </button>
   );
 }
